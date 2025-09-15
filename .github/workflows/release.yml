@@ -1,0 +1,42 @@
+name: Build & Release Plugin
+
+on:
+  push:
+    tags:
+      - "v*.*.*" # e.g. v1.0.0
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      - name: Create plugin zip
+        run: |
+          mkdir -p build
+          zip -r build/yoast-rest-meta.zip . -x "*.git*" -x "*.github*"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v3
+        with:
+          name: yoast-rest-meta
+          path: build/yoast-rest-meta.zip
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download artifact
+        uses: actions/download-artifact@v3
+        with:
+          name: yoast-rest-meta
+          path: build
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v1
+        with:
+          files: build/yoast-rest-meta.zip
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
